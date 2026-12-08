@@ -250,7 +250,8 @@ module CoreExtensions
 
       # `reverse_order!` runs for models of every adapter. On Rails 7.2+, `lease_connection` and `connection`
       # keep the connection checked out until the request or job ends, so borrow it only for the check.
-      # Rails 7.1 has no `with_connection`; remove that branch when support for Rails 7.1 ends.
+      # Rails 7.1 has no `with_connection`; remove that branch when support for Rails 7.1 ends,
+      # together with the same branch in `ModelSchema#clickhouse_model?`.
       def clickhouse_connection?
         return connection.clickhouse? unless respond_to?(:with_connection)
 
