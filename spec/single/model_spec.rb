@@ -183,6 +183,24 @@ RSpec.describe 'Model', :migrations do
           expect(Model.all.reverse_order!.map(&:event_name)).to eq(['some event 1', 'some event 2'])
         end
       end
+
+      it 'returns the connection to the pool after the adapter check' do
+        Model.connection_pool.release_connection
+
+        Model.all.reverse_order!
+
+        expect(Model.connection_pool.active_connection?).to be_falsey
+      end
+    end
+
+    describe 'ClickHouse-only clauses' do
+      it 'return the connection to the pool after the adapter check' do
+        Model.connection_pool.release_connection
+
+        Model.all.final!
+
+        expect(Model.connection_pool.active_connection?).to be_falsey
+      end
     end
 
     describe 'convert type with aggregations' do

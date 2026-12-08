@@ -3,7 +3,7 @@ module CoreExtensions
     module InternalMetadata
 
       def create_table
-        return super unless connection.is_a?(::ActiveRecord::ConnectionAdapters::ClickhouseAdapter)
+        return super unless connection.clickhouse?
         return if !enabled? || table_exists?
 
         key_options = connection.internal_string_options_for_primary_key
@@ -33,20 +33,20 @@ module CoreExtensions
 
       def update_entry(connection_or_key, key_or_new_value, new_value = nil)
         if ::ActiveRecord::version >= Gem::Version.new('7.2')
-          return super unless connection.is_a?(::ActiveRecord::ConnectionAdapters::ClickhouseAdapter)
+          return super unless connection.clickhouse?
           create_entry(connection_or_key, key_or_new_value, new_value)
         else
-          return super(connection_or_key, key_or_new_value) unless connection.is_a?(::ActiveRecord::ConnectionAdapters::ClickhouseAdapter)
+          return super(connection_or_key, key_or_new_value) unless connection.clickhouse?
           create_entry(connection_or_key, key_or_new_value)
         end
       end
 
       def select_entry(connection_or_key, key = nil)
         if ::ActiveRecord::version >= Gem::Version.new('7.2')
-          return super unless connection.is_a?(::ActiveRecord::ConnectionAdapters::ClickhouseAdapter)
+          return super unless connection.clickhouse?
         else
           key = connection_or_key
-          return super(key) unless connection.is_a?(::ActiveRecord::ConnectionAdapters::ClickhouseAdapter)
+          return super(key) unless connection.clickhouse?
         end
 
         sm = ::Arel::SelectManager.new(arel_table)

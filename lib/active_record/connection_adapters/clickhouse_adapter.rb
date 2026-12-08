@@ -238,6 +238,10 @@ module ActiveRecord
         true
       end
 
+      def clickhouse?
+        true
+      end
+
       class << self
         def parse_clickhouse_url(url)
           uri = URI.parse(url)

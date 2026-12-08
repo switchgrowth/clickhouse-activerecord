@@ -61,13 +61,22 @@ RSpec.describe 'Model serialization', :migrations do
     expect(model.attributes_builder).not_to equal(builder)
   end
 
-  it 'reads the adapter once per class, not once per loaded record' do
-    allow(model).to receive(:connection_db_config).and_call_original
+  it 'asks the adapter once per class, not once per loaded record' do
+    connection = model.lease_connection
+    allow(connection).to receive(:clickhouse?).and_call_original
 
     model.attributes_builder
     model.attributes_builder
 
-    expect(model).to have_received(:connection_db_config).once
+    expect(connection).to have_received(:clickhouse?).once
+  end
+
+  it 'returns the connection to the pool after asking the adapter' do
+    model.connection_pool.release_connection
+
+    model.attributes_builder
+
+    expect(model.connection_pool.active_connection?).to be_falsey
   end
 
   context 'with a model on another adapter' do
@@ -77,29 +86,26 @@ RSpec.describe 'Model serialization', :migrations do
         self.primary_key = :session_id
       end
     end
-
-    def db_config(adapter)
-      instance_double(ActiveRecord::DatabaseConfigurations::HashConfig, adapter: adapter)
-    end
+    let(:connection) { single_key_model.lease_connection }
 
     before do
-      allow(single_key_model).to receive(:connection_db_config).and_return(db_config('postgresql'))
+      allow(connection).to receive(:clickhouse?).and_return(false)
     end
 
     it "keeps Rails' attributes builder" do
       expect(single_key_model.select(:event).take.as_json).to eq('session_id' => nil, 'event' => 'login')
     end
 
-    it 'reads the adapter once per class, not once per loaded record' do
+    it 'asks the adapter once per class, not once per loaded record' do
       single_key_model.attributes_builder
       single_key_model.attributes_builder
 
-      expect(single_key_model).to have_received(:connection_db_config).once
+      expect(connection).to have_received(:clickhouse?).once
     end
 
     it 'decides the adapter again when reloading the schema' do
       single_key_model.attributes_builder
-      allow(single_key_model).to receive(:connection_db_config).and_return(db_config('clickhouse'))
+      allow(connection).to receive(:clickhouse?).and_call_original
 
       single_key_model.reset_column_information
 

@@ -7,8 +7,7 @@ module CoreExtensions
       end
 
       def reverse_order!
-        conn = respond_to?(:lease_connection) ? lease_connection : connection
-        return super unless conn.is_a?(::ActiveRecord::ConnectionAdapters::ClickhouseAdapter)
+        return super unless clickhouse_connection?
 
         orders = order_values.uniq.reject(&:blank?)
         return super unless orders.empty? && !primary_key
@@ -246,7 +245,16 @@ module CoreExtensions
       private
 
       def check_command!(cmd)
-        raise ::ActiveRecord::ActiveRecordError, cmd + ' is a ClickHouse specific query clause' unless connection.is_a?(::ActiveRecord::ConnectionAdapters::ClickhouseAdapter)
+        raise ::ActiveRecord::ActiveRecordError, cmd + ' is a ClickHouse specific query clause' unless clickhouse_connection?
+      end
+
+      # `reverse_order!` runs for models of every adapter. On Rails 7.2+, `lease_connection` and `connection`
+      # keep the connection checked out until the request or job ends, so borrow it only for the check.
+      # Rails 7.1 has no `with_connection`; remove that branch when support for Rails 7.1 ends.
+      def clickhouse_connection?
+        return connection.clickhouse? unless respond_to?(:with_connection)
+
+        with_connection(&:clickhouse?)
       end
 
       # Wrap the left (table) side of every join source that matches a
