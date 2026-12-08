@@ -2,6 +2,7 @@
 
 require 'active_record/connection_adapters/clickhouse_adapter'
 
+require 'core_extensions/active_record/abstract_adapter'
 require 'core_extensions/active_record/insert_all'
 require 'core_extensions/active_record/insert_all/builder'
 require 'core_extensions/active_record/internal_metadata'
@@ -25,6 +26,7 @@ end
 
 module ClickhouseActiverecord
   def self.load
+    ActiveRecord::ConnectionAdapters::AbstractAdapter.include(CoreExtensions::ActiveRecord::AbstractAdapter)
     ActiveRecord::InsertAll.prepend(CoreExtensions::ActiveRecord::InsertAll)
     ActiveRecord::InsertAll::Builder.prepend(CoreExtensions::ActiveRecord::InsertAll::Builder)
     ActiveRecord::InternalMetadata.prepend(CoreExtensions::ActiveRecord::InternalMetadata)

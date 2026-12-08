@@ -3,7 +3,7 @@ module CoreExtensions
     module SchemaMigration
 
       def create_table
-        return super unless connection.is_a?(::ActiveRecord::ConnectionAdapters::ClickhouseAdapter)
+        return super unless connection.clickhouse?
 
         return if table_exists?
 
@@ -29,7 +29,7 @@ module CoreExtensions
       end
 
       def delete_version(version)
-        return super unless connection.is_a?(::ActiveRecord::ConnectionAdapters::ClickhouseAdapter)
+        return super unless connection.clickhouse?
 
         im = ::Arel::InsertManager.new(arel_table)
         im.insert(arel_table[primary_key] => version.to_s, arel_table['active'] => 0)
@@ -37,7 +37,7 @@ module CoreExtensions
       end
 
       def versions
-        return super unless connection.is_a?(::ActiveRecord::ConnectionAdapters::ClickhouseAdapter)
+        return super unless connection.clickhouse?
 
         sm = ::Arel::SelectManager.new(arel_table)
         sm.final!
